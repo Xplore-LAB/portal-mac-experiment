@@ -137,20 +137,6 @@ bash scripts/portal-mac.sh restore
 
 用 [experiments/result-template.yaml](experiments/result-template.yaml) 记录**脱敏后的**观测。`null` 表示未测，`false` 表示实测失败；不能将两者混用。
 
-## 本版修正与验证
-
-v0.3.2 补充设备类别、常见使用场景和物品清单，并用日常语言解释网页登录认证。脚本沿用 v0.3.1，本轮未改变网络操作逻辑。
-
-v0.3.1 修正 MAC 字段的 `nmcli` 转义读取、准备失败时误清理旧配置、有线启用前的占用复查；补充 IPv4 检查、IPv6 SSH 路由识别、全零 MAC / SSID 长度校验，以及桌面入口路径检查。测试 Wi-Fi 配置改为仅驻留内存，恢复动作可重复执行。
-
-开发者离线检查需要 Python 3；安装了 ShellCheck 时也会执行静态检查：
-
-```bash
-bash tests/smoke.sh
-```
-
-回归测试用替代命令模拟 NetworkManager、路由与失败场景，不修改真实网卡。通过这些检查只说明相应代码路径符合预期；实际驱动、门户和设备兼容性仍需实测。
-
 ## 使用与发布
 
 仅在获准的环境中开展设备兼容性实验。不提交真实 MAC、账号、密码、Cookie 或 Token，不部署后台续登、NAT 或未经许可的共享服务。详细约束和异常处理见 [SECURITY.md](SECURITY.md)。
