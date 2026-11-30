@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-version=0.2.0
+version=0.2.1
 name=xplore-wifi-assistant
 dest="$root/release/wifi-assistant-v$version"
 deb="${name}_${version}_all.deb"
@@ -14,7 +14,7 @@ install -d "$stage/deb/DEBIAN" "$stage/deb/usr/bin"
 program="$stage/deb/usr/lib/$name"
 install -d "$program" "$stage/deb/usr/share/applications"
 install -m 755 "$root/assistant/wifi-assistant" "$program/"
-install -m 644 "$root/assistant/network.py" "$root/assistant/usb.py" "$program/"
+install -m 644 "$root/assistant/"{network.py,usb.py,style.css} "$program/"
 desktop=io.github.xplorelab.WifiAssistant.desktop
 install -m 644 "$root/assistant/$desktop" "$stage/deb/usr/share/applications/"
 ln -s "../../share/applications/$desktop" "$program/$desktop"

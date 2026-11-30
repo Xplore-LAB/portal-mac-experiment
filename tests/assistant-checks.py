@@ -173,6 +173,7 @@ class DesktopTests(unittest.TestCase):
         self.addCleanup(window.destroy)
         window.show_all()
 
+        self.assertEqual(window.pages.get_visible_child_name(), "connection")
         self.assertEqual(wifi.scan_count, 1)
         self.assertTrue(window.choices.set_active_id(POINT))
         with patch.object(window, "request_password", return_value="test-only-secret"):
@@ -185,6 +186,8 @@ class DesktopTests(unittest.TestCase):
         with patch.object(Gio.AppInfo, "launch_default_for_uri") as launch:
             window.portal_button.clicked()
             launch.assert_called_with(PORTAL, None)
+            window.pages.set_visible_child_name("enrollment")
+            self.assertEqual(window.pages.get_visible_child_name(), "enrollment")
             window.official_url.set_text(REGISTRATION)
             window.registration_button.clicked()
             launch.assert_called_with(REGISTRATION, None)
@@ -197,8 +200,10 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("用户已确认联网", window.device_status.get_text())
 
         wifi.internet = network.Connectivity.FULL
+        window.pages.set_visible_child_name("connection")
         window.check_button.clicked()
         self.assertTrue(window.pi_status.get_text().endswith("已联网"))
+        self.assertFalse(window.wifi_note.get_visible())
         window.mac.set_text("02:00:00:00:00:01")
         self.assertIn("待验证", window.device_status.get_text())
 

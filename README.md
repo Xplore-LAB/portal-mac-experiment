@@ -9,17 +9,17 @@
 
 桌面助手用于树莓派本机联网和官方设备登记。网络方提供登记入口时，可以在助手里复制音箱自身的 Wi-Fi MAC，再到官方页面登记。
 
-在能上网的电脑上下载 [单文件离线工具](https://github.com/Xplore-LAB/portal-mac-experiment/releases/download/wifi-assistant-v0.2.0/xplore-wifi-assistant.sh)，复制到 U 盘根目录。适用于 Raspberry Pi OS Bookworm 和 Trixie 的官方桌面版。树莓派可以在离线状态下直接打开助手。
+在能上网的电脑上下载 [单文件离线工具](https://github.com/Xplore-LAB/portal-mac-experiment/releases/download/wifi-assistant-v0.2.1/xplore-wifi-assistant.sh)，复制到 U 盘根目录。适用于 Raspberry Pi OS Bookworm 和 Trixie 的官方桌面版。树莓派可以在离线状态下直接打开助手。
 
 1. **首次打开。** 在树莓派桌面的 U 盘目录中运行 `bash xplore-wifi-assistant.sh`。文件管理器支持运行脚本时，也可以直接用它打开。首次启动会在当前账号下保存工具并注册应用菜单。启动助手无需管理员权限。
 2. **日常打开。** 在应用菜单的网络分类打开「Xplore 配网助手」，或者点窗口顶部的「添加桌面图标」。这些入口在拔掉 U 盘后仍可使用。
 3. **插盘弹窗。** 在助手中勾选「插盘时打开」。同一个 `xplore-wifi-assistant.sh` 放在 U 盘根目录，登录桌面后插盘即可唤起助手。
 
-助手通过 NetworkManager 连接本机 Wi-Fi，并显示所选 Wi-Fi 接口的联网状态。新建连接保存在 NetworkManager 的内存中。校园网或酒店的账号、密码和验证码在官方浏览器页面填写。登记音箱时，输入音箱自己的 Wi-Fi MAC 即可复制到管理方页面。音箱接入后，通过设备 App 或播放在线内容确认，助手会单独记录当前界面的确认状态。
+在「连接网络」页选择 Wi-Fi、查看联网状态并打开官方网页认证。新建连接保存在 NetworkManager 的内存中。需要给音箱配网时，在「设备登记」页复制音箱自身的 Wi-Fi MAC，打开管理方页面完成登记。音箱接入后，通过设备 App 或在线功能确认，并在助手中勾选。
 
-源码在 `assistant/`。在已装 `dpkg-deb` 的 Debian 系统上运行 `bash packaging/build-assistant.sh`，即可在 `release/wifi-assistant-v0.2.0/` 生成单文件工具。
+源码在 `assistant/`。在已装 `dpkg-deb` 的 Debian 系统上运行 `bash packaging/build-assistant.sh`，即可在 `release/wifi-assistant-v0.2.1/` 生成单文件工具。
 
-已在断网的 ARM64 Bookworm 环境中用普通桌面账号验证单文件启动和应用菜单复用。真实树莓派、U 盘和音箱的端到端验收待完成。
+已在断网的 ARM64 Bookworm 环境中验证单文件启动，以及 800×480 和 720×1280 分辨率下的控件显示。真实树莓派、U 盘和音箱的端到端验收待完成。
 
 ## 树莓派 Portal 兼容性实验
 
