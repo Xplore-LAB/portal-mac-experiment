@@ -41,4 +41,5 @@ printf 'xplore-wifi-assistant-v1\n' > "$stage/usb/xplore-wifi-assistant.launch"
 (cd "$stage/usb" && zip -q "../$archive" START-HERE.html "$deb" xplore-wifi-assistant.launch)
 mv -- "$stage/usb/$deb" "$stage/$archive" "$dest/"
 (cd "$dest" && sha256sum "$deb" "$archive" > SHA256SUMS)
+bash "$root/packaging/build-installer.sh" "$dest/$deb" "$dest"
 printf '%s\n' "$dest/$archive"
