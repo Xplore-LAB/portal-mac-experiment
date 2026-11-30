@@ -25,11 +25,11 @@
 
 智能音箱、Wi-Fi 摄像头、扫地机器人、Wi-Fi 智能插座等设备，往往能连接无线网络，却没有浏览器完成上网认证。到了学校宿舍、酒店或统一供网的公寓，就可能出现“手机能登录上网，设备却用不了”的情况。
 
-本项目用树莓派临时采用本人设备的无线网卡地址（MAC），由本人完成一次网页登录，再让目标设备连接，观察它能否直接上网。
+实验用于观察网页认证是否与设备的无线网卡地址（MAC）关联，以及无屏设备能否在获授权的网络中联网。
 
-> **v0.3.2 · 文档补充版，实验性项目。** 原始材料记录了 Windows SSH 连接树莓派的用户反馈；脚本沿用已通过 Shell 语法、ShellCheck 与离线回归检查的 v0.3.1。**无线 MAC 切换、真实 Portal 登录、目标设备继承认证仍待树莓派实机验证。**
+> **v0.3.2 · 文档补充版，实验性项目。** 脚本沿用已通过 Shell 语法、ShellCheck 和离线回归检查的 v0.3.1。**无线 MAC 切换、真实 Portal 登录、目标设备继承认证仍待树莓派实机验证。**
 
-**入口：** [完整实操教程](TUTORIAL.md) · [Windows / SSH / VNC 连接指南](docs/connection-methods.md) · [下载 v0.3.2](https://github.com/Xplore-LAB/portal-mac-experiment/releases/tag/v0.3.2) · [博客阅读版](https://xplore-lab.github.io/2026/11/09/portal-mac-experiment/)
+[完整实操教程](TUTORIAL.md) · [Windows / SSH / VNC 连接指南](docs/connection-methods.md) · [下载 v0.3.2](https://github.com/Xplore-LAB/portal-mac-experiment/releases/tag/v0.3.2)
 
 ## 先看设备与场景
 
@@ -37,7 +37,7 @@
 
 | 常见场景 | 读者可能遇到的情况 |
 |---|---|
-| 学校宿舍、校园生活区 | 自己的智能设备需要联网，但网络要在网页中输入学号、账号或验证码。 |
+| 学校宿舍、校园生活区 | 智能设备需要联网，但网络要求在网页中输入学号、账号或验证码。 |
 | 长租公寓、员工宿舍 | 房间统一供网，手机能完成认证，智能家居设备没有对应入口。 |
 | 酒店、民宿、短住公寓 | 自带设备联网时，遇到填写房号、手机号或确认条款的网页。 |
 | 共享办公、临时展台 | 经场地方许可展示智能设备，访客 Wi-Fi 要先完成网页登录。 |
@@ -50,13 +50,13 @@
 - **带 Wi-Fi 的树莓派完整套件：** 电源、已装系统的存储介质，以及使用 NetworkManager 的系统。
 - **手机及设备配套 App（按需）：** 用于给设备设置 Wi-Fi、查看设备信息。
 - **一种稳定的操作方式：** 显示器、键盘 / 鼠标；或电脑加独立网线管理连接。本文的电脑操作以 Windows 为例。
-- **网络资料：** 目标 Wi-Fi 名称、本人的网页登录资料及网络管理方许可。
+- **网络资料：** 目标 Wi-Fi 名称、获准使用的网页登录账号及网络管理方许可。
 
 具体设备例子、场景说明和两套可选组合见[完整教程第一节](TUTORIAL.md#一要完成什么)。先核对设备能连接目标 Wi-Fi；联网后，再单独测试手机 App 能否发现和控制设备。
 
 ## 适用条件
 
-- 本人或明确获授权的设备与账号，且网络管理方允许这项兼容性实验。
+- 设备与账号均已获准使用，且网络管理方允许这项兼容性实验。
 - 使用 NetworkManager 的 Linux / Raspberry Pi OS，具备 Bash 4+、`nmcli`、`ip`、`sudo` 及基础系统工具。
 - Wi-Fi 无需密码即可关联，随后通过网页 Portal 登录；本版测试链路要求 IPv4。WPA 密码网络、802.1X / WPA-Enterprise 不在脚本支持范围。
 - 具备本地终端或独立有线 SSH / VNC 管理链路。**不能通过即将修改的无线网卡维持唯一管理连接。**
@@ -85,7 +85,7 @@ bash quick-start.sh --check
 
 使用普通用户运行脚本；需要权限时由脚本调用 `sudo nmcli`，不要给整段引导额外套 `sudo`，以免丢失 SSH 环境信息。
 
-首次运行填写 SSID 和目标 MAC，后续只需填写 MAC；仍需完成确认和本人网页登录。支持 `aa:bb:cc:dd:ee:ff`、`aa-bb-cc-dd-ee-ff`、`aabbccddeeff` 三种格式。
+首次运行填写 SSID 和目标 MAC，后续只需填写 MAC。仍需确认并手动完成网页登录。支持 `aa:bb:cc:dd:ee:ff`、`aa-bb-cc-dd-ee-ff`、`aabbccddeeff` 三种格式。
 
 ```bash
 bash quick-start.sh --setup        # 更换本机保存的 SSID
@@ -93,7 +93,7 @@ bash setup-launcher.sh             # 可选：在树莓派图形桌面创建启�
 WIFI_IF=wlan1 bash quick-start.sh  # 按实际无线接口名调整
 ```
 
-引导依次执行：检查管理链路 → 创建临时配置 → 核验实际 MAC、IPv4 与出口 → 本人登录 Portal → 清理测试连接。没有桌面时，先阅读[连接指南](docs/connection-methods.md)，准备经管理方许可的认证方式。
+引导依次执行：检查管理链路 → 创建临时配置 → 核验实际 MAC、IPv4 与出口 → 手动登录 Portal → 清理测试连接。没有桌面时，先阅读[连接指南](docs/connection-methods.md)，准备经管理方许可的认证方式。
 
 ## 独立有线管理链路
 
@@ -121,7 +121,7 @@ bash scripts/portal-mac.sh restore
 
 `restore` 停止本项目的测试连接并删除对应配置，**不保证驱动立即恢复原 MAC，也不会自动重连原 Wi-Fi**。即使配置已消失，仍需确认无线状态。交接目标设备前，建议将树莓派关机。被强制断电或终止后，应先检查并清理残留状态。
 
-临时 Wi-Fi 配置使用 NetworkManager 的 `save no`，仅驻留内存；NetworkManager 重启后会消失。快速入口在用户配置目录持久保存 SSID；运行时输出和内存配置包含本次 MAC。脚本不收集 Portal 密码，浏览器的 Cookie 和密码保存由浏览器自行管理。不要公开原始终端输出、浏览器资料或个人配置。
+临时 Wi-Fi 配置使用 NetworkManager 的 `save no`，仅驻留内存；NetworkManager 重启后会消失。快速入口在用户配置目录持久保存 SSID；运行时输出和内存配置包含本次 MAC。脚本不收集 Portal 密码，浏览器的 Cookie 和密码保存由浏览器自行管理。不要公开原始终端输出、浏览器资料或本地配置。
 
 ## 如何判断结果
 
@@ -129,7 +129,7 @@ bash scripts/portal-mac.sh restore
 |---|---|
 | MAC 切换 | `/sys/class/net/<接口>/address` 与目标 MAC 一致 |
 | 网络关联 | 测试 Wi-Fi 已连接并有 IPv4 地址 |
-| Portal 登录 | 本人完成官方认证，并确认测试流量经测试 Wi-Fi 访问公网 |
+| Portal 登录 | 手动完成官方认证，并确认测试流量经测试 Wi-Fi 访问公网 |
 | 设备继承 | 树莓派退出后，目标设备无需网页操作即可联网 |
 | 重启后有效 | 单独记录设备重启后的联网结果 |
 
@@ -153,9 +153,9 @@ bash tests/smoke.sh
 
 ## 使用与发布
 
-仅开展获得许可的个人设备兼容性实验；不提交真实 MAC、账号、密码、Cookie 或 Token，不部署后台续登、NAT 或未经许可的共享服务。详细约束和异常处理见 [SECURITY.md](SECURITY.md)。
+仅在获准的环境中开展设备兼容性实验。不提交真实 MAC、账号、密码、Cookie 或 Token，不部署后台续登、NAT 或未经许可的共享服务。详细约束和异常处理见 [SECURITY.md](SECURITY.md)。
 
-**许可证：尚未指定。** 本次按实验性项目公开代码及教程，保留原材料未指定许可证的状态，不额外添加 MIT / Apache 等授权。贡献或复用前请与维护者确认许可。
+**项目尚未指定许可证。** 贡献或复用前请与维护者确认许可。
 
 ## 官方参考
 
