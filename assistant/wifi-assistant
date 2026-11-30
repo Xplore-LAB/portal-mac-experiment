@@ -1,0 +1,386 @@
+#!/usr/bin/python3
+"""Desktop assistant for ordinary Wi-Fi and official device enrollment."""
+
+from pathlib import Path
+import shutil
+import sys
+from time import monotonic
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+
+from network import Activation, Connectivity, SECURITY_LABELS, WifiManager, browser_url, normalized_mac
+from usb import APP_ID, ENTRY_POINT, autostart_path, enable_at_login, watch
+
+
+NETWORK_STATUS = {
+    Connectivity.PORTAL: "需要网页认证",
+    Connectivity.FULL: "已联网",
+    Connectivity.LIMITED: "Wi-Fi 已连接，网络访问受限",
+    Connectivity.UNKNOWN: "Wi-Fi 已连接，互联网状态未知",
+}
+
+
+def label(text):
+    widget = Gtk.Label(label=text, xalign=0)
+    widget.set_line_wrap(True)
+    widget.set_max_width_chars(65)
+    return widget
+
+
+def button(text, handler, primary=False):
+    widget = Gtk.Button(label=text)
+    widget.connect("clicked", handler)
+    if primary:
+        widget.get_style_context().add_class("suggested-action")
+    return widget
+
+
+def group(parent, title):
+    frame = Gtk.Frame()
+    parent.pack_start(frame, False, False, 0)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=16)
+    frame.add(box)
+    heading = label(title)
+    heading.get_style_context().add_class("heading")
+    box.pack_start(heading, False, False, 0)
+    return box
+
+
+class Assistant(Gtk.ApplicationWindow):
+    def __init__(self, app, wifi):
+        super().__init__(application=app, title="Xplore 配网助手")
+        self.wifi = wifi
+        self.networks = {}
+        self.focus_device = None
+        self.waiting = False
+        self.pending = None
+        self.scans = {}
+        self.current_network_key = None
+        self.checking = False
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        workarea = monitor.get_workarea()
+        self.set_default_size(min(680, workarea.width - 28), min(698, workarea.height - 60))
+
+        header = Gtk.HeaderBar(title="Xplore 配网助手", show_close_button=True)
+        self.set_titlebar(header)
+        self.usb_toggle = Gtk.CheckButton(label="插盘时打开")
+        self.usb_toggle.set_active(autostart_path().is_file())
+        self.usb_toggle.set_tooltip_text("识别含启动标记的 U 盘，打开本机已安装的助手")
+        self.usb_toggle.connect("toggled", self.usb_changed)
+        header.pack_start(self.usb_toggle)
+        header.pack_end(button("添加桌面图标", self.desktop_shortcut))
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.add(scroll)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=18)
+        scroll.add(body)
+
+        connection = group(body, "连接树莓派的 Wi-Fi")
+        network_row = Gtk.Box(spacing=8)
+        connection.pack_start(network_row, False, False, 0)
+        self.choices = Gtk.ComboBoxText()
+        self.choices.set_tooltip_text("选择 Wi-Fi 网络")
+        self.choices.connect("changed", self.choice_changed)
+        network_row.pack_start(self.choices, True, True, 0)
+        self.scan_button = button("扫描", self.scan)
+        network_row.pack_start(self.scan_button, False, False, 0)
+        self.connect_button = button("连接", self.connect_wifi, primary=True)
+        network_row.pack_start(self.connect_button, False, False, 0)
+        self.wifi_note = label("正在读取无线网卡…")
+        connection.pack_start(self.wifi_note, False, False, 0)
+        self.pi_status = label("树莓派 · 正在检查")
+        connection.pack_start(self.pi_status, False, False, 0)
+
+        portal = group(body, "网页认证")
+        portal.pack_start(label("网络要求网页登录时，在官方认证页面填写账号、密码或验证码。"), False, False, 0)
+        portal_actions = Gtk.Box(spacing=8)
+        portal.pack_start(portal_actions, False, False, 0)
+        self.portal_button = button("在浏览器打开认证", self.open_portal)
+        portal_actions.pack_start(self.portal_button, False, False, 0)
+        self.check_button = button("重新检查联网", self.check_connectivity)
+        portal_actions.pack_start(self.check_button, False, False, 0)
+
+        enrollment = group(body, "登记音箱或其他无屏设备")
+        enrollment.pack_start(label("从厂商 App 或设备标签找到设备实际使用的 Wi-Fi MAC。按网络管理员提供的官方入口登记。"), False, False, 0)
+        mac_row = Gtk.Box(spacing=8)
+        self.mac = Gtk.Entry(placeholder_text="音箱的 Wi-Fi MAC 地址", max_length=24)
+        self.mac.connect("changed", self.device_changed)
+        mac_row.pack_start(self.mac, True, True, 0)
+        self.copy_button = button("复制 MAC", self.copy_mac)
+        mac_row.pack_start(self.copy_button, False, False, 0)
+        enrollment.pack_start(mac_row, False, False, 0)
+        url_row = Gtk.Box(spacing=8)
+        self.official_url = Gtk.Entry(placeholder_text="管理员提供的 HTTPS 登记或登录网址")
+        self.official_url.connect("changed", self.device_changed)
+        url_row.pack_start(self.official_url, True, True, 0)
+        self.registration_button = button("打开官方页面", self.open_registration)
+        url_row.pack_start(self.registration_button, False, False, 0)
+        enrollment.pack_start(url_row, False, False, 0)
+        enrollment.pack_start(label("没有登记入口时，向网络管理员申请设备接入。获准后，用厂商 App 给设备配网。"), False, False, 0)
+        self.verified = Gtk.CheckButton(label="已用厂商 App 或设备的在线功能确认联网")
+        self.verified.connect("toggled", self.update_device_status)
+        enrollment.pack_start(self.verified, False, False, 0)
+        self.device_status = label("")
+        enrollment.pack_start(self.device_status, False, False, 0)
+        self.usb_note = label("")
+        body.pack_start(self.usb_note, False, False, 0)
+
+        self.portal_url = None
+        self.update_device_status()
+        self.device_changed()
+        self.refresh_networks()
+        self.scan()
+        self.tick()
+        self.timer = GLib.timeout_add_seconds(2, self.tick)
+        self.connect("destroy", lambda _: GLib.source_remove(self.timer))
+
+    def wifi_message(self, message):
+        self.wifi_note.set_text(message)
+
+    def scan(self, *_):
+        devices = self.wifi.devices()
+        self.refresh_networks()
+        if not devices:
+            self.wifi_message("未找到由系统管理的无线网卡。请检查 Wi-Fi 开关。")
+            return
+
+        self.wifi_message("正在扫描附近的 Wi-Fi…")
+        self.scans = {device: self.wifi.last_scan(device) for device in devices}
+        self.scan_deadline = monotonic() + 12
+        self.scan_button.set_sensitive(False)
+
+        def scanned(device, result):
+            if result is None:
+                self.scans.pop(device, None)
+
+        for device in devices:
+            self.wifi.scan(device, lambda result, path=device: scanned(path, result))
+
+    def refresh_networks(self):
+        networks = {network.path: network for network in self.wifi.access_points()}
+        selected = self.choices.get_active_id()
+        self.networks = networks
+        self.choices.remove_all()
+        active = self.wifi.current_network(self.focus_device)
+        for path, network in networks.items():
+            title = f"{network.name}  ·  {SECURITY_LABELS[network.mode]}  ·  {network.strength}%"
+            self.choices.append(path, title)
+            if selected is None and active and active.path == path:
+                selected = path
+        if selected in networks:
+            self.choices.set_active_id(selected)
+        self.choice_changed()
+
+    def choice_changed(self, *_):
+        self.connect_button.set_sensitive(not self.waiting and self.choices.get_active_id() in self.networks)
+
+    def request_password(self, name):
+        dialog = Gtk.Dialog(title="Wi-Fi 密码", transient_for=self, modal=True)
+        dialog.add_button("取消", Gtk.ResponseType.CANCEL)
+        dialog.add_button("连接", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        dialog.set_response_sensitive(Gtk.ResponseType.OK, False)
+        box = dialog.get_content_area()
+        box.set_border_width(16)
+        box.set_spacing(12)
+        box.pack_start(label(f"输入「{name}」的 Wi-Fi 密码，由系统网络管理器处理。"), False, False, 0)
+        entry = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PASSWORD)
+        entry.connect("changed", lambda field: dialog.set_response_sensitive(Gtk.ResponseType.OK, bool(field.get_text())))
+        box.pack_start(entry, False, False, 0)
+        dialog.show_all()
+        entry.grab_focus()
+        response = dialog.run()
+        password = entry.get_text() if response == Gtk.ResponseType.OK else None
+        entry.set_text("")
+        dialog.destroy()
+        return password
+
+    def connect_wifi(self, *_):
+        choice = self.networks.get(self.choices.get_active_id())
+        if self.waiting or choice is None:
+            return
+        active = self.wifi.current_network(choice.device)
+        if active and active.path == choice.path:
+            self.focus_device = choice.device
+            self.check_connectivity()
+            return
+        profile = self.wifi.saved_profile(choice)
+        mode = choice.mode
+        if profile is None and mode == "advanced":
+            self.wifi_message("请先用桌面右上角的网络菜单完成企业 Wi-Fi 或特殊网络配置，再回这里重新检查。")
+            return
+        password = ""
+        if profile is None and mode in ("wpa-psk", "sae"):
+            password = self.request_password(choice.name)
+            if password is None:
+                return
+
+        self.waiting = True
+        self.focus_device = choice.device
+        self.choice_changed()
+        self.wifi_message(f"正在连接「{choice.name}」…")
+
+        def activated(connection):
+            if connection is None:
+                self.waiting = False
+                self.choice_changed()
+                self.wifi_message("无法启动连接。请检查密码、桌面网络权限或使用系统网络菜单。")
+                return
+            self.pending = (connection, monotonic() + 40)
+
+        self.wifi.connect(choice, profile, password, activated)
+
+    def check_connectivity(self, *_):
+        if self.checking:
+            return
+        self.checking = True
+        self.check_button.set_sensitive(False)
+
+        def checked(result):
+            self.checking = False
+            self.check_button.set_sensitive(True)
+            if not result:
+                self.wifi_message("系统未能执行联网检查。可以使用管理员提供的官方入口。")
+            self.update_pi_status()
+
+        self.wifi.check_connectivity(checked)
+
+    def update_pi_status(self):
+        active = self.wifi.current_network(self.focus_device)
+        self.portal_url = self.wifi.probe_url()
+        self.portal_button.set_sensitive(active is not None and self.portal_url is not None)
+        if active:
+            text = NETWORK_STATUS[self.wifi.connectivity(active.device)]
+            self.pi_status.set_text(f"树莓派 · {active.name} · {text}")
+        else:
+            self.pi_status.set_text("树莓派 · Wi-Fi 连接中" if self.waiting else "树莓派 · Wi-Fi 未连接")
+        key = (active.device, active.ssid) if active else None
+        if key != self.current_network_key:
+            self.current_network_key = key
+            self.verified.set_active(False)
+
+    def tick(self):
+        if self.scans:
+            for device in self.wifi.devices():
+                if device in self.scans and self.wifi.last_scan(device) != self.scans[device]:
+                    del self.scans[device]
+        if (self.scans and monotonic() >= self.scan_deadline) or (
+            not self.scans and not self.scan_button.get_sensitive()
+        ):
+            self.scans.clear()
+            self.scan_button.set_sensitive(True)
+            self.refresh_networks()
+            if not self.waiting:
+                self.wifi_message("请选择 Wi-Fi 网络。" if self.networks else "暂未发现 Wi-Fi。请检查 Wi-Fi 开关或重新扫描。")
+        if self.pending:
+            active, deadline = self.pending
+            state = self.wifi.activation(active)
+            if state == Activation.ACTIVATED:
+                self.finish_connection("Wi-Fi 已连接，正在检查是否需要网页登录。")
+                self.check_connectivity()
+            elif state == Activation.DEACTIVATED or monotonic() >= deadline:
+                self.finish_connection("连接未完成。请检查密码或信号后重试，也可使用系统网络菜单。")
+        self.update_pi_status()
+        return GLib.SOURCE_CONTINUE
+
+    def finish_connection(self, message):
+        self.pending = None
+        self.waiting = False
+        self.choice_changed()
+        self.wifi_message(message)
+
+    def launch_uri(self, url):
+        if not url:
+            return
+        try:
+            Gio.AppInfo.launch_default_for_uri(url, None)
+        except GLib.Error:
+            self.message("无法打开默认浏览器。请检查系统的浏览器设置。")
+
+    def open_portal(self, *_):
+        self.launch_uri(self.portal_url)
+
+    def open_registration(self, *_):
+        self.launch_uri(browser_url(self.official_url.get_text()))
+
+    def device_changed(self, *_):
+        self.copy_button.set_sensitive(normalized_mac(self.mac.get_text()) is not None)
+        self.registration_button.set_sensitive(browser_url(self.official_url.get_text()) is not None)
+        self.verified.set_active(False)
+
+    def copy_mac(self, *_):
+        value = normalized_mac(self.mac.get_text())
+        if value:
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(value, -1)
+
+    def update_device_status(self, *_):
+        text = "用户已确认联网" if self.verified.get_active() else "待验证"
+        self.device_status.set_text(f"音箱或无屏设备 · {text}")
+
+    def usb_changed(self, checkbox):
+        enabled = checkbox.get_active()
+        try:
+            enable_at_login(enabled)
+        except OSError:
+            self.usb_note.set_text("无法更新插盘设置。请检查本用户的配置目录权限。")
+            checkbox.handler_block_by_func(self.usb_changed)
+            checkbox.set_active(autostart_path().is_file())
+            checkbox.handler_unblock_by_func(self.usb_changed)
+            return
+        if enabled:
+            try:
+                Gio.Subprocess.new([sys.executable, str(ENTRY_POINT), "--watch-usb"], Gio.SubprocessFlags.NONE)
+            except GLib.Error:
+                self.usb_note.set_text("已保存设置。下次登录桌面时会启动插盘监听。")
+                return
+        self.usb_note.set_text("插盘时打开已启用。请拔出并重新插入带标记的 U 盘试用。" if enabled else "插盘时打开已关闭。")
+
+    def desktop_shortcut(self, *_):
+        desktop = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
+        if not desktop:
+            self.message("系统没有配置桌面目录。可在应用菜单中打开 Xplore 配网助手。")
+            return
+        target = Path(desktop) / (APP_ID + ".desktop")
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = ENTRY_POINT.with_name(APP_ID + ".desktop")
+            shutil.copyfile(source, target)
+            target.chmod(0o755)
+        except OSError:
+            self.message("无法写入桌面图标。可在应用菜单中打开 Xplore 配网助手。")
+        else:
+            self.message("桌面图标已添加。如系统询问是否允许启动，请确认。")
+
+    def message(self, text):
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True, message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.CLOSE, text=text,
+        )
+        dialog.run()
+        dialog.destroy()
+
+
+def activate(app):
+    window = app.get_active_window()
+    if window is None:
+        window = Assistant(app, WifiManager())
+        window.show_all()
+    window.present()
+
+
+def main():
+    if sys.argv[1:] == ["--watch-usb"]:
+        return watch()
+    app = Gtk.Application(application_id=APP_ID)
+    app.connect("activate", activate)
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,21 @@
 # 无屏设备如何登录需要网页认证的 Wi-Fi？
 
+## Xplore 配网助手 · 树莓派桌面版
+
+下载 [U 盘交付包](https://github.com/Xplore-LAB/portal-mac-experiment/releases/tag/wifi-assistant-v0.1.0)，解压到 U 盘。适用于带桌面的 Raspberry Pi OS Bookworm 和 Trixie，所需运行库在官方桌面镜像中已预装。
+
+1. **第一次用 U 盘安装。** 在树莓派文件管理器中打开包内的 `.deb`，通过系统安装器确认。包内 `START-HERE.html` 有系统未关联安装器时的打开办法。
+2. **从桌面启动。** 安装后在应用菜单的网络分类打开「Xplore 配网助手」，可点「添加桌面图标」获得快捷入口。
+3. **插盘弹窗。** 把包内的 `xplore-wifi-assistant.launch` 放在 U 盘根目录，在已经安装助手的树莓派桌面勾选「插盘时打开」。桌面账号登录后，助手响应带标记的 USB 存储设备。
+
+助手通过 NetworkManager 连接本机 Wi-Fi，并显示所选 Wi-Fi 接口的联网状态。新建连接保存在 NetworkManager 的内存中。校园网或酒店的账号、密码和验证码在官方浏览器页面填写。登记音箱时，输入音箱自己的 Wi-Fi MAC 即可复制到管理方页面。音箱接入后，通过设备 App 或播放在线内容确认，助手会单独记录当前界面的确认状态。
+
+源码在 `assistant/`。在已装 `dpkg-deb` 与 `zip` 的 Debian 系统上运行 `bash packaging/build-assistant.sh`，安装包和校验文件会生成在 `release/wifi-assistant-v0.1.0/`。
+
+预发布版已通过 ARM64 Linux 的安装包和 GTK 界面检查，并模拟了 Wi-Fi 连接、门户、设备登记和插盘事件。真实树莓派、U 盘和音箱端到端验收待完成。
+
+## 树莓派 Portal 兼容性实验
+
 智能音箱、Wi-Fi 摄像头、扫地机器人、Wi-Fi 智能插座等设备，往往能连接无线网络，却没有浏览器完成上网认证。到了学校宿舍、酒店或统一供网的公寓，就可能出现“手机能登录上网，设备却用不了”的情况。
 
 本项目用树莓派临时采用本人设备的无线网卡地址（MAC），由本人完成一次网页登录，再让目标设备连接，观察它能否直接上网。

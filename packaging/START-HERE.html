@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xplore 配网助手 · 开始使用</title>
+<style>
+  body { margin: 3rem auto; padding: 0 1.25rem; max-width: 42rem; font: 17px/1.65 system-ui, sans-serif; color: #19313b; background: #f8fcfd; }
+  h1 { font-size: 2rem; line-height: 1.2; }
+  h2 { font-size: 1.2rem; margin-top: 1.75em; }
+  a { color: #006575; }
+  code { overflow-wrap: anywhere; }
+</style>
+<h1>Xplore 配网助手</h1>
+<p>适用于带桌面的 Raspberry Pi OS Bookworm 或 Trixie。先解压 U 盘包。需要插盘弹窗时，把 <code>xplore-wifi-assistant.launch</code> 放在 U 盘根目录。</p>
+
+<h2>第一次从 U 盘使用</h2>
+<ol>
+  <li>在文件管理器里双击 <a href="xplore-wifi-assistant_0.1.0_all.deb">xplore-wifi-assistant_0.1.0_all.deb</a>，用系统软件安装器完成安装。</li>
+  <li>从树莓派应用菜单的网络分类打开「Xplore 配网助手」，也可以在窗口顶部点击「添加桌面图标」。</li>
+</ol>
+<p>如果系统把 .deb 当作压缩包打开，可在文件管理器中打开这个解压目录，在终端粘贴 <code>sudo apt install ./xplore-wifi-assistant_0.1.0_all.deb</code>。套件本身可离线安装，精简系统若缺少依赖，APT 需要可用的软件源或本地依赖缓存。</p>
+
+<h2>以后打开</h2>
+<p>点击应用菜单或桌面图标即可。预装设备可以在窗口勾选「插盘时打开」，再重新插入含标记的 U 盘。监听在当前桌面账号运行，下一次登录仍会生效。</p>
+
+<h2>设备接入</h2>
+<p>连接树莓派的 Wi-Fi，用浏览器完成网络方的网页认证。管理员提供设备登记入口时，使用音箱自己的 Wi-Fi MAC 登记，然后通过厂商 App 配网。使用设备在线功能验证后，再勾选「已确认联网」。</p>
+</html>
