@@ -2,17 +2,15 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-version=0.1.1
+version=0.2.0
 name=xplore-wifi-assistant
 dest="$root/release/wifi-assistant-v$version"
 deb="${name}_${version}_all.deb"
-installer="${name}-install-v${version}.sh"
-archive="${name}-usb-v${version}.zip"
 install -d "$dest"
 stage=$(mktemp -d "$dest/.build.XXXXXX")
 trap 'rm -r -- "$stage"' EXIT
 
-install -d "$stage/deb/DEBIAN" "$stage/deb/usr/bin" "$stage/usb"
+install -d "$stage/deb/DEBIAN" "$stage/deb/usr/bin"
 program="$stage/deb/usr/lib/$name"
 install -d "$program" "$stage/deb/usr/share/applications"
 install -m 755 "$root/assistant/wifi-assistant" "$program/"
@@ -36,21 +34,5 @@ Description: Raspberry Pi desktop Wi-Fi and device enrollment assistant
  browser-based sign-in or device enrollment pages.
 CONTROL
 
-dpkg-deb --root-owner-group -Zgzip --build "$stage/deb" "$stage/usb/$deb"
-bash "$root/packaging/build-installer.sh" "$stage/usb/$deb" "$stage/usb"
-sed -e "s/@@DEB@@/$deb/g" -e "s/@@INSTALLER@@/$installer/g" \
-    "$root/packaging/START-HERE.html" > "$stage/usb/START-HERE.html"
-printf 'xplore-wifi-assistant-v1\n' > "$stage/usb/xplore-wifi-assistant.launch"
-(
-    cd "$stage/usb"
-    files=(START-HERE.html "$installer" "$deb" xplore-wifi-assistant.launch)
-    sha256sum "${files[@]}" > SHA256SUMS
-    zip -q "../$archive" "${files[@]}" SHA256SUMS
-)
-mv -- "$stage/usb/$deb" "$stage/usb/$installer" "$stage/usb/$installer.sha256" "$stage/$archive" "$dest/"
-(
-    cd "$dest"
-    sha256sum "$deb" "$installer" "$archive" > SHA256SUMS
-    sha256sum "$archive" > "$archive.sha256"
-)
-printf '%s\n' "$dest/$archive"
+dpkg-deb --root-owner-group -Zgzip --build "$stage/deb" "$stage/$deb"
+bash "$root/packaging/build-installer.sh" "$stage/$deb" "$dest"

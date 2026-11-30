@@ -86,7 +86,7 @@ class UsbTests(unittest.TestCase):
                 usb.mount_added(None, Mount())
                 launch.assert_not_called()
                 usb.enable_at_login(True)
-                self.assertIn("TryExec=/usr/bin/xplore-wifi-assistant", autostart.read_text())
+                self.assertIn(f"TryExec={usb.launch_path()}", autostart.read_text())
                 usb_device.return_value = False
                 usb.mount_added(None, Mount())
                 launch.assert_not_called()
@@ -102,6 +102,13 @@ class UsbTests(unittest.TestCase):
                 marker.unlink()
                 marker.write_bytes(usb.MARKER.replace(b"\n", b"\r\n"))
                 self.assertTrue(usb.marker_matches(folder))
+                marker.unlink()
+                (folder / usb.TOOL_NAME).write_bytes(b"#!/usr/bin/env bash\nexit 0\n")
+                self.assertFalse(usb.marker_matches(folder))
+                (folder / usb.TOOL_NAME).write_bytes(usb.TOOL_HEADER + b"exit 0\n")
+                launch.reset_mock()
+                usb.mount_added(None, Mount())
+                launch.assert_called_once_with(usb.launch_arguments(), Gio.SubprocessFlags.NONE)
                 usb.enable_at_login(False)
                 self.assertFalse(autostart.exists())
 

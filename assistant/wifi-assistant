@@ -2,7 +2,6 @@
 """Desktop assistant for ordinary Wi-Fi and official device enrollment."""
 
 from pathlib import Path
-import shutil
 import sys
 from time import monotonic
 
@@ -13,7 +12,7 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
 from network import Activation, Connectivity, SECURITY_LABELS, WifiManager, browser_url, normalized_mac
-from usb import APP_ID, ENTRY_POINT, autostart_path, enable_at_login, watch
+from usb import APP_ID, TOOL_NAME, autostart_path, enable_at_login, launch_arguments, watch, write_launcher
 
 
 NETWORK_STATUS = {
@@ -70,7 +69,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.set_titlebar(header)
         self.usb_toggle = Gtk.CheckButton(label="插盘时打开")
         self.usb_toggle.set_active(autostart_path().is_file())
-        self.usb_toggle.set_tooltip_text("识别含启动标记的 U 盘，打开本机已安装的助手")
+        self.usb_toggle.set_tooltip_text(f"识别根目录含 {TOOL_NAME} 的 U 盘，打开本机助手")
         self.usb_toggle.connect("toggled", self.usb_changed)
         header.pack_start(self.usb_toggle)
         header.pack_end(button("添加桌面图标", self.desktop_shortcut))
@@ -327,7 +326,7 @@ class Assistant(Gtk.ApplicationWindow):
         enabled = checkbox.get_active()
         try:
             enable_at_login(enabled)
-        except OSError:
+        except (OSError, GLib.Error):
             self.usb_note.set_text("无法更新插盘设置。请检查本用户的配置目录权限。")
             checkbox.handler_block_by_func(self.usb_changed)
             checkbox.set_active(autostart_path().is_file())
@@ -335,11 +334,14 @@ class Assistant(Gtk.ApplicationWindow):
             return
         if enabled:
             try:
-                Gio.Subprocess.new([sys.executable, str(ENTRY_POINT), "--watch-usb"], Gio.SubprocessFlags.NONE)
+                Gio.Subprocess.new(launch_arguments("--watch-usb"), Gio.SubprocessFlags.NONE)
             except GLib.Error:
                 self.usb_note.set_text("已保存设置。下次登录桌面时会启动插盘监听。")
                 return
-        self.usb_note.set_text("插盘时打开已启用。请拔出并重新插入带标记的 U 盘试用。" if enabled else "插盘时打开已关闭。")
+        self.usb_note.set_text(
+            f"插盘时打开已启用。请把 {TOOL_NAME} 放在 U 盘根目录后重新插入。"
+            if enabled else "插盘时打开已关闭。"
+        )
 
     def desktop_shortcut(self, *_):
         desktop = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
@@ -348,11 +350,9 @@ class Assistant(Gtk.ApplicationWindow):
             return
         target = Path(desktop) / (APP_ID + ".desktop")
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            source = ENTRY_POINT.with_name(APP_ID + ".desktop")
-            shutil.copyfile(source, target)
+            write_launcher(target)
             target.chmod(0o755)
-        except OSError:
+        except (OSError, GLib.Error):
             self.message("无法写入桌面图标。可在应用菜单中打开 Xplore 配网助手。")
         else:
             self.message("桌面图标已添加。如系统询问是否允许启动，请确认。")
@@ -377,9 +377,19 @@ def activate(app):
 def main():
     if sys.argv[1:] == ["--watch-usb"]:
         return watch()
+    arguments = sys.argv
+    if sys.argv[1:] == ["--register-and-open"]:
+        path = Path(GLib.get_user_data_dir()) / "applications" / (APP_ID + ".desktop")
+        try:
+            write_launcher(path)
+            if autostart_path().is_file():
+                enable_at_login(True)
+        except (OSError, GLib.Error) as error:
+            print(f"无法更新应用菜单或插盘设置：{error}", file=sys.stderr)
+        arguments = sys.argv[:1]
     app = Gtk.Application(application_id=APP_ID)
     app.connect("activate", activate)
-    return app.run(sys.argv)
+    return app.run(arguments)
 
 
 if __name__ == "__main__":

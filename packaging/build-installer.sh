@@ -21,7 +21,7 @@ fi
 
 hash=$(sha256sum -- "$package")
 hash=${hash%% *}
-filename="${name}-install-v${version}.sh"
+filename="${name}.sh"
 install -d "$output"
 workspace=$(mktemp -d "$output/.installer.XXXXXX")
 trap 'rm -r -- "$workspace"' EXIT
