@@ -2,7 +2,7 @@
 
 面向 Raspberry Pi OS 的 Wi-Fi 配网助手，提供普通 Wi-Fi 扫描/连接，以及经授权的临时 MAC / Portal 兼容性实验。v0.4.0 将 NetworkManager 与 Bullseye 常见的 `wpa_supplicant + dhcpcd` 网络栈纳入同一应用。
 
-> **版本状态：** v0.4.0 当前位于 [release/v0.4.0 分支](https://github.com/Xplore-LAB/portal-mac-experiment/tree/release/v0.4.0)，对应 [PR #1](https://github.com/Xplore-LAB/portal-mac-experiment/pull/1)，尚未合并到 `main`，也尚未发布正式 GitHub Release。请将其视为候选版本，实机验证后再用于日常环境。
+> **版本状态：** v0.4.0 已合并至 `main`，对应合并提交 `a7bd9040d7e7b4f99c84f4eaa17b3df23999ad37`。GitHub Release（标签和发布页）尚未创建；当前可从主分支获取源码、Debian 包和启动器。实际无线芯片/驱动及 Portal 会话继承仍需在目标设备和获准网络中验证。
 
 ## 适用范围与安全边界
 
@@ -23,12 +23,12 @@
 - 成功探测、超时或取消时执行恢复；恢复状态在验证成功前保留。
 - Debian 包和 headless 安装器安装 systemd 开机恢复服务。
 
-## 获取 v0.4.0 候选版本
+## 获取 v0.4.0 主分支版本
 
-- [完整源码 ZIP（release/v0.4.0 分支）](https://github.com/Xplore-LAB/portal-mac-experiment/archive/refs/heads/release/v0.4.0.zip)
-- [Debian 安装包](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/release/v0.4.0/xplore-wifi-assistant_0.4.0_all.deb)
-- [单文件桌面启动器](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/release/v0.4.0/xplore-wifi-assistant.sh)
-- [PR #1：查看更新与评审状态](https://github.com/Xplore-LAB/portal-mac-experiment/pull/1)
+- [完整源码 ZIP（release/v0.4.0 分支）](https://github.com/Xplore-LAB/portal-mac-experiment/archive/refs/heads/main.zip)
+- [Debian 安装包](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/main/xplore-wifi-assistant_0.4.0_all.deb)
+- [单文件桌面启动器](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/main/xplore-wifi-assistant.sh)
+- [v0.4.0 发布说明（Release Notes）](RELEASE_NOTES_v0.4.0.md)
 
 ## 快速开始
 
