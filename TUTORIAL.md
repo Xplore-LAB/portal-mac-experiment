@@ -172,6 +172,16 @@ sudo bash headless/install.sh
 
 6. 记录目标设备 MAC，避免把 IP 或其他接口 MAC 填错。
 
+## 7. GUI 界面导览
+
+![Wi-Fi 网络扫描与选择](docs/images/ui-01-wifi-scan.svg)
+
+![目标 MAC 与实验参数填写](docs/images/ui-02-mac-settings.svg)
+
+![自动实验执行状态](docs/images/ui-03-experiment-progress.svg)
+
+![原始网络配置恢复结果](docs/images/ui-04-restore-success.svg)
+
 ## 7. GUI 一键操作
 
 1. 打开“连接网络”页，扫描并连接目标 Wi-Fi。
