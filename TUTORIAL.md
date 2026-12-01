@@ -116,9 +116,9 @@ SOCKS 仅改变浏览器流量从何处发出，不能保证网络允许代理�
 > v0.4.0 当前位于 GitHub 的 `release/v0.4.0` 候选分支和 PR #1，尚未合并至 `main`，也尚未发布正式 Release。下载前请确认自己取的是该分支版本。
 
 获取方式：
-- [下载源码 ZIP](https://github.com/Xplore-LAB/portal-mac-experiment/archive/refs/heads/release/v0.4.0.zip)
-- [下载 Debian 安装包](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/release/v0.4.0/xplore-wifi-assistant_0.4.0_all.deb)
-- [下载单文件桌面启动器](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/release/v0.4.0/xplore-wifi-assistant.sh)
+- [下载源码 ZIP](https://github.com/Xplore-LAB/portal-mac-experiment/archive/refs/heads/main.zip)
+- [下载 Debian 安装包](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/main/xplore-wifi-assistant_0.4.0_all.deb)
+- [下载单文件桌面启动器](https://raw.githubusercontent.com/Xplore-LAB/portal-mac-experiment/main/xplore-wifi-assistant.sh)
 
 ### 5.1 Raspberry Pi OS Desktop
 
