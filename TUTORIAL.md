@@ -113,7 +113,7 @@ SOCKS 仅改变浏览器流量从何处发出，不能保证网络允许代理�
 
 ## 5. 安装 Xplore Wi-Fi Assistant v0.4.0
 
-> v0.4.0 当前位于 GitHub 的 `release/v0.4.0` 候选分支和 PR #1，尚未合并至 `main`，也尚未发布正式 Release。下载前请确认自己取的是该分支版本。
+> v0.4.0 已合并至 `main`。GitHub Release 标签和发布页尚未创建；以下下载链接直接指向主分支。
 
 获取方式：
 - [下载源码 ZIP](https://github.com/Xplore-LAB/portal-mac-experiment/archive/refs/heads/main.zip)
