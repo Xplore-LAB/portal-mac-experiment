@@ -21,9 +21,8 @@
 - Add legacy `wpa_supplicant` / `wpa_cli` Wi-Fi scanning and connection backend.
 - Keep the NetworkManager D-Bus backend when NetworkManager manages Wi-Fi.
 
-## Documentation refresh
+## v0.4.0 release preparation
 
-- Expand README quick start and identify v0.4.0 as a candidate branch/PR rather than a published Release.
-- Rebuild the beginner tutorial with target Wi-Fi MAC discovery, Raspberry Pi setup, independent management links, Desktop/Lite installation, GUI/CLI operation, no-display browser caveats, auto-detection limits, recovery and troubleshooting.
-- Align connection guidance with v0.4.0 commands and add architecture documentation.
-- Refresh the public blog article to match the candidate version and clarify validation boundaries.
+- Merge PR #1 into `main` at `a7bd9040d7e7b4f99c84f4eaa17b3df23999ad37`.
+- Update README and tutorial links to use the merged `main` branch.
+- Add release notes for the v0.4.0 GitHub Release.
