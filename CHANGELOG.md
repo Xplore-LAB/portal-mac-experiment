@@ -20,3 +20,10 @@
 - Detect Wi-Fi netdevs via sysfs on Raspberry Pi OS Bullseye.
 - Add legacy `wpa_supplicant` / `wpa_cli` Wi-Fi scanning and connection backend.
 - Keep the NetworkManager D-Bus backend when NetworkManager manages Wi-Fi.
+
+## Documentation refresh
+
+- Expand README quick start and identify v0.4.0 as a candidate branch/PR rather than a published Release.
+- Rebuild the beginner tutorial with target Wi-Fi MAC discovery, Raspberry Pi setup, independent management links, Desktop/Lite installation, GUI/CLI operation, no-display browser caveats, auto-detection limits, recovery and troubleshooting.
+- Align connection guidance with v0.4.0 commands and add architecture documentation.
+- Refresh the public blog article to match the candidate version and clarify validation boundaries.
