@@ -77,6 +77,18 @@ xplore-mac-experiment run \
 
 如需指定接口，增加 `--iface wlan0`。CLI 参数以 `xplore-mac-experiment --help` 为准。
 
+## 界面导览
+
+以下配图展示 Wi-Fi 选择、实验参数填写、执行进度和恢复结果四个主要阶段。
+
+![Wi-Fi 网络扫描与选择](docs/images/ui-01-wifi-scan.svg)
+
+![目标 MAC 与实验参数填写](docs/images/ui-02-mac-settings.svg)
+
+![自动实验执行状态](docs/images/ui-03-experiment-progress.svg)
+
+![原始网络配置恢复结果](docs/images/ui-04-restore-success.svg)
+
 ## GUI 操作
 
 1. 在“连接网络”页扫描并连接目标 Wi-Fi。
