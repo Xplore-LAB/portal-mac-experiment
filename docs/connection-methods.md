@@ -1,6 +1,6 @@
 # 树莓派如何与电脑连接？管理链路与远程桌面
 
-在执行 `portal-mac.sh connect` 之前，必须保证：**即使树莓派的无线网卡 `wlan0` 断开，操作者仍能控制树莓派。**
+在 v0.4.0 的 GUI“一键开始”或 CLI `xplore-mac-experiment run` 前，必须保证：**即使树莓派的无线网卡 `wlan0` 断开，操作者仍能控制树莓派。**
 
 把两条连接分开：
 
@@ -44,7 +44,7 @@ flowchart LR
 
 ## A. 显示器 + 键盘鼠标
 
-将树莓派接上电源、显示器、键盘和鼠标，进入图形桌面。按 README 安装桌面入口，双击运行引导脚本即可。也可以在项目目录运行 `bash quick-start.sh`。若只有命令行系统，需要额外解决 Portal 登录方式。
+将树莓派接上电源、显示器、键盘和鼠标，进入 Raspberry Pi OS 桌面。安装 Debian 包后，从应用菜单启动“Xplore 配网助手”，或运行 `xplore-wifi-assistant`。先在“连接网络”页连接目标 Wi-Fi，再到“设备登记”页输入目标 MAC 并启动自动实验。若使用 Raspberry Pi OS Lite，请按本教程的 CLI / SOCKS 章节操作；`quick-start.sh` 是旧版引导脚本，不作为 v0.4.0 的推荐入口。
 
 ## B. 私人路由器作为独立管理局域网
 

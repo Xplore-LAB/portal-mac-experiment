@@ -17,3 +17,16 @@ experiments/private-*
 experiments/*-raw.*
 experiments/*-unredacted.*
 release/
+
+# v0.4.0 generated files and recovery state
+__pycache__/
+*.py[cod]
+*.deb
+*.zip
+build/
+*.log
+*.tmp
+.DS_Store
+# Local experiment state and privacy-sensitive runtime logs
+mac-experiment.json
+events.jsonl

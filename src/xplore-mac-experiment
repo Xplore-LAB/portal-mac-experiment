@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == start || "${1:-}" == run ]] && [[ -n "${SSH_CONNECTION:-}" ]]; then
+  set -- "$@" --ssh-connection "$SSH_CONNECTION"
+fi
+if [[ $(id -u) -eq 0 ]]; then
+  exec /usr/bin/python3 /usr/lib/xplore-wifi-assistant/mac_experiment.py "$@"
+fi
+exec sudo /usr/bin/python3 /usr/lib/xplore-wifi-assistant/mac_experiment.py "$@"

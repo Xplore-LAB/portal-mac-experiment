@@ -1,36 +1,29 @@
-# 安全说明
+# Security and Privacy
 
-本仓库仅用于获得明确许可的兼容性实验。临时修改 Wi-Fi MAC 或切换网络连接可能中断现有管理通道，且不能保证目标设备能继承 Portal 认证。
+## Intended use
 
-## 使用前
+This project is for authorized connectivity testing on devices and networks the operator owns or is explicitly permitted to administer. Do not use it to evade network policy, impersonate devices without permission, or access services without authorization.
 
-1. 先确认网络管理方允许该实验，且目标设备及账号归本人所有或已获授权。
-2. 先建立稳定的本地终端或独立有线 SSH/VNC 管理通道。
-3. 确保原设备完全离线，避免相同 MAC 同时连接网络。
-4. 在修改任何网络配置前运行 `bash quick-start.sh --check`。
+## Safety controls
 
-## 异常处理
+- GUI/CLI require explicit authorization, target-device-offline and independent-management-path confirmations.
+- An SSH session routed through the Wi-Fi interface being changed is blocked.
+- Invalid, multicast, broadcast, zero, current-interface and access-point BSSID MAC values are rejected.
+- The tool checks the local neighbor table for an obviously active target MAC; this is only a supplementary check and cannot prove that a remote device is offline.
+- A single-operation lock prevents concurrent start/restore operations.
+- Recovery state is atomically written before changing the MAC, in a root-owned `0700` directory with a `0600` file.
+- The original profile is not modified in NetworkManager mode; a temporary clone is removed during restore.
+- A systemd boot-recovery service is installed by the Debian package and headless installer.
+- Portal credentials, cookies and tokens are never requested, stored, copied or logged.
 
-- 如果脚本报错或网络出口不符，停止登录并运行 `bash scripts/portal-mac.sh restore`。
-- 如果无法确认树莓派是否仍使用目标 MAC，让目标设备保持断电，并将树莓派关机后再检查。
-- 如果 `eth0` 已被其他网络任务使用，不要强制执行网线辅助脚本。
-- 不对不允许代理、转发或共享的网络添加 NAT、网关、代理或后台续登服务。
-- 不把 SSH/VNC 服务直接暴露到公网；优先使用受控的私人管理局域网，并采用强密码或 SSH 密钥认证。
+## Portal monitoring
 
-## 信息脱敏
+The monitor binds curl requests to the selected Wi-Fi interface and checks three public connectivity-check endpoints. Two of three must pass in two consecutive rounds. This is a heuristic and may be affected by endpoint blocking, proxies, allowlists, DNS interception or network policy. A positive result only means that the selected interface can reach those probes; it does not prove that another device will inherit the Portal session. A timeout triggers restoration and reports an inconclusive result.
 
-不要向公开仓库、Issue 或 Pull Request 提交：
+## Data handled
 
-- 真实完整 MAC、本地非公开 IP、真实用户名、主机名；
-- 账号密码、Cookie、Token、验证码和 Portal 响应里的用户身份字段；
-- 个人本地配置目录中的任何文件、未脱敏的认证日志。
+The recovery state contains interface name, backend, SSID, target and original MAC, original IP/default route, connection identifiers and transaction stage. It does not contain Portal credentials. The separate `events.jsonl` log is permission-restricted and records only timestamps, backend, interface, stage and probe counts; it omits MAC addresses, SSID, IP addresses and credentials. NetworkManager mode temporarily clones the active Wi-Fi profile; the clone may include the Wi-Fi authentication material already stored by NetworkManager and is deleted during restore.
 
-本项目目前未完成真实设备端到端验证。发现安全问题时，请先私下联系项目仓库维护者，避免直接在公开 Issue 中提交敏感材料。公开反馈入口为本仓库 Issues，仅提交脱敏后的最小复现；涉及凭据或私人网络信息时不要公开粘贴原文。
+## Reporting
 
-
-## 配置和恢复的具体范围
-
-- 快速入口仅持久保存 SSID；临时 Wi-Fi 配置使用 `save no`，但运行时内存、终端输出和浏览器仍可能包含 MAC、IP 或认证信息。
-- `restore` 清理测试连接，不保证网卡立即恢复原 MAC，不自动重连旧 Wi-Fi。交接设备前应确认树莓派断开，必要时关机。
-- 自动清理不能覆盖强制终止、断电或权限失效等情况；异常后先检查状态，再手动清理。
-- 使用普通用户启动引导，避免额外套用 `sudo` 丢失 SSH 管理通道信息。
+Before publishing logs or bug reports, redact MAC addresses, SSIDs, IP addresses, account identifiers, BSSIDs and network-specific information. Do not commit `/var/lib/xplore-wifi-assistant/mac-experiment.json`.

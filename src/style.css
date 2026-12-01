@@ -1,0 +1,111 @@
+.wifi-shell {
+  background-color: #edf3f5;
+  color: #243e4a;
+}
+
+.wifi-header {
+  background-image: none;
+  background-color: #173741;
+  color: #f3fafb;
+  border: 0;
+  box-shadow: none;
+}
+
+.wifi-header button {
+  background-image: none;
+  background-color: #234952;
+  color: #f3fafb;
+  border-color: #42636b;
+  border-radius: 8px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.wifi-header button:hover { background-color: #315e67; }
+.wifi-header button.titlebutton { background-color: transparent; border-color: transparent; }
+.wifi-header button.titlebutton:hover { background-color: #315e67; }
+.wifi-header checkbutton { color: #e2f0f0; }
+.wifi-header checkbutton check:checked { background-color: #006d61; border-color: #6bbbaf; }
+
+.wifi-tabs button {
+  background-image: none;
+  background-color: #fafcfd;
+  border-color: #cedde0;
+  color: #33515d;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 2px 15px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.wifi-tabs button:checked {
+  background-color: #d5eeea;
+  border-color: #8cbfb6;
+  color: #13564e;
+}
+
+.wifi-card {
+  background-color: #fff;
+  border-radius: 11px;
+  color: #435e69;
+}
+
+.wifi-card > border {
+  border: 1px solid #d6e3e6;
+  border-radius: 11px;
+}
+
+.wifi-heading {
+  color: #183742;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.wifi-heading image { color: #278377; }
+.wifi-note { color: #4d6873; }
+
+.wifi-card button,
+.wifi-card entry,
+.wifi-dialog button,
+.wifi-dialog entry {
+  background-image: none;
+  background-color: #fff;
+  border-color: #c8dadd;
+  color: #233f4d;
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.wifi-card button:hover, .wifi-dialog button:hover { background-color: #f0f7f8; }
+.wifi-card button:disabled, .wifi-dialog button:disabled { color: #6d8187; background-color: #f0f5f5; }
+.wifi-card entry:focus, .wifi-dialog entry:focus,
+.wifi-tabs button:focus,
+.wifi-card button:focus, .wifi-dialog button:focus {
+  border-color: #258678;
+  box-shadow: inset 0 0 0 1px #258678;
+}
+
+.wifi-card button.suggested-action {
+  color: #fff;
+  background-color: #076c62;
+  border-color: #076c62;
+}
+
+.wifi-card button.suggested-action:hover { background-color: #09584f; }
+.wifi-card button.suggested-action:disabled { color: #607b79; background-color: #e9f2f1; border-color: #d7e6e4; }
+
+.wifi-status {
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #35525e;
+  background-color: #edf4f6;
+  font-weight: 600;
+}
+
+.wifi-status.online { color: #155748; background-color: #dff1e9; }
+.wifi-status.captive { color: #754b12; background-color: #fbefd9; }
+.wifi-footer { padding: 6px 12px 10px; color: #375763; }

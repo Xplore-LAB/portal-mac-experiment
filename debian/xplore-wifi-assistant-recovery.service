@@ -1,0 +1,13 @@
+[Unit]
+Description=Xplore Wi-Fi Assistant recovery of an interrupted temporary MAC experiment
+After=network.target dhcpcd.service wpa_supplicant.service wpa_supplicant@wlan0.service NetworkManager.service
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/xplore-mac-experiment recover-on-boot
+RemainAfterExit=yes
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

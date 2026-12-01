@@ -1,0 +1,10 @@
+Package: xplore-wifi-assistant
+Version: 0.4.0
+Section: net
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.9), python3-gi, gir1.2-gtk-3.0, gvfs, udisks2, util-linux, iproute2, iw, wpasupplicant, curl, policykit-1
+Maintainer: Xplore-LAB <xplore-lab@users.noreply.github.com>
+Homepage: https://github.com/Xplore-LAB/portal-mac-experiment
+Description: Raspberry Pi Wi-Fi setup and authorized temporary MAC experiment assistant
+ Supports NetworkManager and legacy wpa_supplicant/dhcpcd systems, with Portal monitoring and automatic restoration.

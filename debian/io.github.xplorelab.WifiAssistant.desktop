@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Xplore 配网助手
+Exec=/usr/bin/xplore-wifi-assistant
+Icon=network-wireless
+Terminal=false
+Categories=Network;
