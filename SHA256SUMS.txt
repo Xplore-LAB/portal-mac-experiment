@@ -1,0 +1,2 @@
+48506c50fcda1689ed5a0956ae782698ab3007054440013244b01164d1b4b748  xplore-wifi-assistant_0.4.0_all.deb
+bcd3a9cc7a4c673c0f2c3c6b0ba8b8a4d05be07c6a52dcdc08416c9935329ad1  xplore-wifi-assistant.sh

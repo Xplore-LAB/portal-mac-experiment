@@ -1,151 +1,136 @@
-# 无屏设备如何登录需要网页认证的 Wi-Fi？
+# Xplore Wi-Fi Assistant 0.4.0
 
-智能音箱能加入 Wi-Fi，却通常没有浏览器完成校园网或酒店的网页登录。项目选用树莓派有两个理由。
+面向 Raspberry Pi OS 的 Wi-Fi 配网助手。保留普通 Wi-Fi 扫描/连接功能，并将临时 MAC 实验整合为“一次填写、启动后自动监测和恢复”的工作流。
 
-- **提供方便操作的配网终端。** 树莓派有图形桌面、浏览器和网络管理工具，便于选网、打开认证页和检查联网状态。
-- **验证 Wi-Fi MAC 地址与网页认证的关系。** 树莓派的无线网卡地址可以配置，因此可以用它研究认证是否依赖 MAC，以及这项特性能否在经授权的环境里帮助智能音箱等无屏设备接入。设备最终能否联网仍待实机验证。
+> **使用边界：** 仅在网络管理方明确许可、且目标设备由操作者本人拥有或已获授权时使用。MAC 临时模拟用于验证网络认证机制，不保证 Portal 会话可转移，也不绕过 Portal 登录。Portal 凭据由用户本人在官方页面输入。
 
-## Xplore 配网助手 · 树莓派桌面版
+## 0.4.0 主要变化
 
-桌面助手用于树莓派本机联网和官方设备登记。网络方提供登记入口时，可以在助手里复制音箱自身的 Wi-Fi MAC，再到官方页面登记。
+- 修复 Raspberry Pi OS Bullseye 的无线接口发现与 Wi-Fi 扫描兼容性：通过 `/sys/class/net/<iface>/wireless` 识别真实无线 netdev，排除 P2P 非 netdev 项。
+- 自动选择 NetworkManager 或 `wpa_supplicant + dhcpcd` 后端；不会强制安装或启用 NetworkManager。
+- GUI 新增自动工作流：输入目标 MAC、设置检测超时、勾选授权和设备离线确认，点击一次开始。
+- 临时 MAC 生效后自动打开 Portal 触发页面；程序通过绑定指定无线接口的多个外网探测点检测认证状态。
+- 至少 2/3 个探测点在连续两轮检测中成功后，自动恢复；超时也会执行恢复。网络屏蔽探测点时，自动判断可能不成立，用户可手动恢复。
+- CLI 新增 `run` 一键工作流；保留 `start`、`monitor`、`status`、`restore` 和 `recover-on-boot`。
+- 增加 Debian 包 systemd 开机恢复服务；保留权限受限的恢复状态文件，恢复验证通过前不会删除。
+- GUI 和 CLI 都会检查 SSH 管理路由；若 SSH 经过待切换无线接口则拒绝启动。
+- 不读取、保存或记录 Portal 账号、密码、Cookie 或 Token。
 
-在能上网的电脑上下载 [单文件离线工具](https://github.com/Xplore-LAB/portal-mac-experiment/releases/download/wifi-assistant-v0.2.1/xplore-wifi-assistant.sh)，复制到 U 盘根目录。适用于 Raspberry Pi OS Bookworm 和 Trixie 的官方桌面版。树莓派可以在离线状态下直接打开助手。
+## GUI 使用
 
-1. **首次打开。** 在树莓派桌面的 U 盘目录中运行 `bash xplore-wifi-assistant.sh`。文件管理器支持运行脚本时，也可以直接用它打开。首次启动会在当前账号下保存工具并注册应用菜单。启动助手无需管理员权限。
-2. **日常打开。** 在应用菜单的网络分类打开「Xplore 配网助手」，或者点窗口顶部的「添加桌面图标」。这些入口在拔掉 U 盘后仍可使用。
-3. **插盘弹窗。** 在助手中勾选「插盘时打开」。同一个 `xplore-wifi-assistant.sh` 放在 U 盘根目录，登录桌面后插盘即可唤起助手。
+1. 启动助手，在“连接网络”页扫描并连接需要 Portal 认证的 Wi-Fi。
+2. 打开“设备登记”页，在目标设备 MAC 输入框中输入目标设备的 Wi-Fi MAC。
+3. 在“临时 MAC 认证实验”区域设置 Portal 检测超时（默认 180 秒）。
+4. 勾选三项确认：已获网络授权、目标设备 Wi-Fi 已关闭、管理连接独立于待切换无线接口。
+5. 点击 **“一键开始（自动检测并恢复）”**，按系统授权提示完成管理员授权。
+6. 助手自动切换 MAC、连接 Wi-Fi 并打开 Portal 触发页面。用户本人在官方 Portal 页面完成登录。
+7. 助手持续检测外网连通性；检测成功或等待超时后，自动恢复原始 MAC 和网络配置。
+8. 确认恢复成功后，再开启目标设备 Wi-Fi 并测试其联网状态。
 
-在「连接网络」页选择 Wi-Fi、查看联网状态并打开官方网页认证。新建连接保存在 NetworkManager 的内存中。需要给音箱配网时，在「设备登记」页复制音箱自身的 Wi-Fi MAC，打开管理方页面完成登记。音箱接入后，通过设备 App 或在线功能确认，并在助手中勾选。
+“重新打开 Portal 页面”和“恢复原始 MAC / 取消实验”按钮作为手动备用入口保留。
 
-源码在 `assistant/`。在已装 `dpkg-deb` 的 Debian 系统上运行 `bash packaging/build-assistant.sh`，即可在 `release/wifi-assistant-v0.2.1/` 生成单文件工具。
+**前提：** 当前助手要求树莓派已在普通配网页连接目标 Wi-Fi。实验使用当前已连接接口和 SSID，不会猜测或自动配置企业 Wi-Fi / 802.1X 参数。
 
-已在断网的 ARM64 Bookworm 环境中验证单文件启动，以及 800×480 和 720×1280 分辨率下的控件显示。真实树莓派、U 盘和音箱的端到端验收待完成。
+## CLI / 无桌面模式
 
-## 树莓派 Portal 兼容性实验
+### 安装
 
-智能音箱、Wi-Fi 摄像头、扫地机器人、Wi-Fi 智能插座等设备，往往能连接无线网络，却没有浏览器完成上网认证。到了学校宿舍、酒店或统一供网的公寓，就可能出现“手机能登录上网，设备却用不了”的情况。
-
-实验用于观察网页认证是否与设备的无线网卡地址（MAC）关联，以及无屏设备能否在获授权的网络中联网。
-
-> **v0.3.2 · 文档补充版，实验性项目。** 脚本沿用已通过 Shell 语法、ShellCheck 和离线回归检查的 v0.3.1。**无线 MAC 切换、真实 Portal 登录、目标设备继承认证仍待树莓派实机验证。**
-
-[完整实操教程](TUTORIAL.md) · [Windows / SSH / VNC 连接指南](docs/connection-methods.md) · [下载 v0.3.2](https://github.com/Xplore-LAB/portal-mac-experiment/releases/tag/v0.3.2)
-
-## 先看设备与场景
-
-“无屏智能设备”包括常见的智能音箱、Wi-Fi 摄像头、扫地机器人，以及直接连接 Wi-Fi 的智能插座、灯泡等。它们可能通过手机 App 设置网络，却无法自行打开认证网页。具体型号是否适用，仍需实际确认。
-
-| 常见场景 | 读者可能遇到的情况 |
-|---|---|
-| 学校宿舍、校园生活区 | 智能设备需要联网，但网络要求在网页中输入学号、账号或验证码。 |
-| 长租公寓、员工宿舍 | 房间统一供网，手机能完成认证，智能家居设备没有对应入口。 |
-| 酒店、民宿、短住公寓 | 自带设备联网时，遇到填写房号、手机号或确认条款的网页。 |
-| 共享办公、临时展台 | 经场地方许可展示智能设备，访客 Wi-Fi 要先完成网页登录。 |
-
-如果学校或场地方提供设备登记、物联网专网，或设备已有官方酒店 / 校园联网功能，优先使用相应入口。本文实验用于进一步检查具体网络的认证能否由设备继承。
-
-## 准备物品
-
-- **目标智能设备和电源：** 需要知道它实际使用的 Wi-Fi MAC。
-- **带 Wi-Fi 的树莓派完整套件：** 电源、已装系统的存储介质，以及使用 NetworkManager 的系统。
-- **手机及设备配套 App（按需）：** 用于给设备设置 Wi-Fi、查看设备信息。
-- **一种稳定的操作方式：** 显示器、键盘 / 鼠标；或电脑加独立网线管理连接。本文的电脑操作以 Windows 为例。
-- **网络资料：** 目标 Wi-Fi 名称、获准使用的网页登录账号及网络管理方许可。
-
-具体设备例子、场景说明和两套可选组合见[完整教程第一节](TUTORIAL.md#一要完成什么)。先核对设备能连接目标 Wi-Fi；联网后，再单独测试手机 App 能否发现和控制设备。
-
-## 适用条件
-
-- 设备与账号均已获准使用，且网络管理方允许这项兼容性实验。
-- 使用 NetworkManager 的 Linux / Raspberry Pi OS，具备 Bash 4+、`nmcli`、`ip`、`sudo` 及基础系统工具。
-- Wi-Fi 无需密码即可关联，随后通过网页 Portal 登录；本版测试链路要求 IPv4。WPA 密码网络、802.1X / WPA-Enterprise 不在脚本支持范围。
-- 具备本地终端或独立有线 SSH / VNC 管理链路。**不能通过即将修改的无线网卡维持唯一管理连接。**
-- 目标设备完全离线，同一时刻只有一台设备使用该 MAC。
-
-Portal 可能同时绑定 MAC、IP、接入位置或会话。树莓派认证成功与目标设备继承成功，需要分别验证；项目不承诺成功率、长期联网或自动续期。
-
-## 快速开始
-
-从 Release 下载 `portal-mac-experiment-v0.3.2.zip`，在树莓派解压：
+桌面版可安装 Debian 包：
 
 ```bash
-unzip portal-mac-experiment-v0.3.2.zip
-cd portal-mac-experiment
-bash quick-start.sh --check
-bash quick-start.sh
+sudo apt install ./xplore-wifi-assistant_0.4.0_all.deb
 ```
 
-也可获取源码：
+Raspberry Pi OS Lite 可使用轻量 CLI 安装：
 
 ```bash
-git clone https://github.com/Xplore-LAB/portal-mac-experiment.git
-cd portal-mac-experiment
-bash quick-start.sh --check
+sudo bash headless/install.sh
 ```
 
-使用普通用户运行脚本；需要权限时由脚本调用 `sudo nmcli`，不要给整段引导额外套 `sudo`，以免丢失 SSH 环境信息。
+CLI 安装需要 `python3`、`iproute2`、`wpasupplicant` 和 `curl`；传统 Bullseye 后端还需要运行中的 `dhcpcd`。NetworkManager 后端不要求安装 `dhcpcd`。
 
-首次运行填写 SSID 和目标 MAC，后续只需填写 MAC。仍需确认并手动完成网页登录。支持 `aa:bb:cc:dd:ee:ff`、`aa-bb-cc-dd-ee-ff`、`aabbccddeeff` 三种格式。
+### 一键运行
 
 ```bash
-bash quick-start.sh --setup        # 更换本机保存的 SSID
-bash setup-launcher.sh             # 可选：在树莓派图形桌面创建启动入口
-WIFI_IF=wlan1 bash quick-start.sh  # 按实际无线接口名调整
+xplore-mac-experiment run \
+  --target-mac AA:BB:CC:DD:EE:FF \
+  --ssid 'YOUR_PORTAL_WIFI' \
+  --timeout 180
 ```
 
-引导依次执行：检查管理链路 → 创建临时配置 → 核验实际 MAC、IPv4 与出口 → 手动登录 Portal → 清理测试连接。没有桌面时，先阅读[连接指南](docs/connection-methods.md)，准备经管理方许可的认证方式。
+程序会询问网络授权、目标设备离线和管理链路安全确认，然后启动临时 MAC、打开 Portal 页面（有本地图形桌面时）并监测认证状态。无桌面环境下会输出 Portal 触发 URL；用户可通过 VNC 桌面或 SSH SOCKS 隧道在浏览器中手动完成登录。
 
-## 独立有线管理链路
+### 无屏环境使用 Windows 浏览器
 
-Windows 与树莓派网线直连时，可使用 Windows `192.168.88.1/24`、树莓派 `192.168.88.2/24`，管理网线不设置网关或 DNS。先确认该网段与现有网络不冲突。
-
-在树莓派**已有的另一条控制通道**中运行：
+建议树莓派 `eth0` 连接私人路由器，Windows 电脑连接同一管理网络。先确认 SSH 路由走 `eth0`：
 
 ```bash
-bash scripts/ethernet-management.sh check
-bash scripts/ethernet-management.sh prepare
-bash scripts/ethernet-management.sh up
+ip route get <Windows电脑IP>
 ```
 
-确认从 Windows 执行 `ssh myuser@192.168.88.2` 能稳定登录后，再切换 Wi-Fi。脚本在创建与启用时都检查网口占用；恢复有线配置时拒绝断开承载当前 SSH 的接口。完整 Windows 设置及回滚见[连接指南](docs/connection-methods.md)。
+然后在 Windows PowerShell 建立 SOCKS 隧道：
 
-## 手动执行与清理
+```powershell
+ssh -N -D 127.0.0.1:1080 用户名@树莓派有线IP
+```
+
+Firefox 配置 SOCKS v5：主机 `127.0.0.1`、端口 `1080`，启用代理 DNS。访问 `http://neverssl.com`，由用户本人完成 Portal 登录。**注意：** SOCKS 服务端发起的连接由树莓派按路由表转发；请在树莓派检查 `ip route get 1.1.1.1`，确认浏览器访问的目标站点会经由实验无线接口（例如 `dev wlan0`）。如果默认路由经由管理网口 `eth0`，SOCKS 浏览器请求可能走错出口，Portal 登录不会认证到正在模拟 MAC 的 Wi-Fi。应使用能确保 Portal 主机路由经由 `wlan0` 的浏览器/路由配置。CLI 工作流会在检测到外网可达或超时后自动恢复。
+
+若 SSH 管理流量经过待切换的 `wlan0`，程序会阻止实验。不要在唯一的无线 SSH 会话中切换该无线接口。
+
+### 单独维护命令
 
 ```bash
-bash scripts/portal-mac.sh check
-bash scripts/portal-mac.sh prepare
-bash scripts/portal-mac.sh connect
-bash scripts/portal-mac.sh status
-bash scripts/portal-mac.sh restore
+# 查看当前实验
+xplore-mac-experiment status
+
+# 启动临时 MAC，但由用户自行决定何时恢复
+xplore-mac-experiment start --target-mac AA:BB:CC:DD:EE:FF --ssid 'YOUR_WIFI'
+
+# 自动监测 Portal，成功或超时后恢复
+xplore-mac-experiment monitor --timeout 180
+
+# 立即恢复
+xplore-mac-experiment restore
+
+# 开机恢复服务调用的命令
+sudo xplore-mac-experiment recover-on-boot
 ```
 
-`restore` 停止本项目的测试连接并删除对应配置，**不保证驱动立即恢复原 MAC，也不会自动重连原 Wi-Fi**。即使配置已消失，仍需确认无线状态。交接目标设备前，建议将树莓派关机。被强制断电或终止后，应先检查并清理残留状态。
+## 自动检测原理和限制
 
-临时 Wi-Fi 配置使用 NetworkManager 的 `save no`，仅驻留内存；NetworkManager 重启后会消失。快速入口在用户配置目录持久保存 SSID；运行时输出和内存配置包含本次 MAC。脚本不收集 Portal 密码，浏览器的 Cookie 和密码保存由浏览器自行管理。不要公开原始终端输出、浏览器资料或本地配置。
+自动监测通过 `curl --interface <无线接口>` 访问 Google、Android 和 Apple 的公开连通性探测页面，绕开系统代理，并检查 HTTP 状态码、最终主机名和响应内容。至少 2/3 个探测点在连续两轮中成功，才报告“检测到互联网访问”。
 
-## 如何判断结果
+这是一种启发式判断，不是 Portal 服务端认证 API。网络可能屏蔽探测域名、代理 HTTP 请求、允许白名单访问或使用特殊重定向策略。因此：
 
-| 检查项 | 通过条件 |
-|---|---|
-| MAC 切换 | `/sys/class/net/<接口>/address` 与目标 MAC 一致 |
-| 网络关联 | 测试 Wi-Fi 已连接并有 IPv4 地址 |
-| Portal 登录 | 手动完成官方认证，并确认测试流量经测试 Wi-Fi 访问公网 |
-| 设备继承 | 树莓派退出后，目标设备无需网页操作即可联网 |
-| 重启后有效 | 单独记录设备重启后的联网结果 |
+- 探测成功表示指定接口可以访问多个外网探测点，不证明目标设备一定能继承会话。
+- 探测失败或超时不等于 Portal 登录失败；程序会优先恢复原网络，避免长期占用临时 MAC。
+- 如果探测点被网络屏蔽，可使用手动 `start` / `restore` 流程，并自行判断认证结果。
+- 不支持自动输入账号密码、读取浏览器 Cookie 或复制认证 Token。
 
-脚本检查到 `1.1.1.1` 的 IPv4 路由，不能替代对 Portal 服务器、浏览器代理、VPN 或 IPv6 路径的核查。使用无默认网关的独立管理链路，并按实际流量确认结果。
+## 恢复与异常处理
 
-用 [experiments/result-template.yaml](experiments/result-template.yaml) 记录**脱敏后的**观测。`null` 表示未测，`false` 表示实测失败；不能将两者混用。
+恢复状态存放于 `/var/lib/xplore-wifi-assistant/mac-experiment.json`，目录权限 `0700`、文件权限 `0600`。状态在任何 MAC 修改前持久化。恢复验证通过前不会删除状态文件。隐私最小化事件日志位于同目录 `events.jsonl`，权限 `0600`，仅记录时间、后端、接口、阶段和探测结果，不记录 MAC、SSID、IP 或认证凭据。
 
-## 使用与发布
+Debian 包会启用 `xplore-wifi-assistant-recovery.service`，在开机网络服务启动后尝试恢复未完成实验。CLI Lite 安装也会安装该服务。若服务恢复失败，保留状态文件，可手动执行：
 
-仅在获准的环境中开展设备兼容性实验。不提交真实 MAC、账号、密码、Cookie 或 Token，不部署后台续登、NAT 或未经许可的共享服务。详细约束和异常处理见 [SECURITY.md](SECURITY.md)。
+```bash
+sudo xplore-mac-experiment status
+sudo xplore-mac-experiment restore
+```
 
-**项目尚未指定许可证。** 贡献或复用前请与维护者确认许可。
+如果通过单文件启动器在用户目录解包运行，开机恢复服务不会自动安装；仍可在重新打开助手后使用恢复按钮，或从 CLI 执行恢复命令。
 
-## 官方参考
+## 网络后端
 
-- [NetworkManager：nmcli、输出转义与内存连接配置](https://networkmanager.dev/docs/api/latest/nmcli.html)
-- [NetworkManager：Wi-Fi cloned-mac-address](https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html)
-- [Raspberry Pi：初始化与安装](https://www.raspberrypi.com/documentation/computers/getting-started.html)
-- [Raspberry Pi：SSH / VNC 远程访问](https://www.raspberrypi.com/documentation/computers/remote-access.html)
+- **NetworkManager：** 克隆当前活动连接配置，临时设置 `802-11-wireless.cloned-mac-address`，关闭临时配置自动连接。恢复时删除临时配置，恢复原始接口地址并重新激活原连接。原连接配置不被修改。
+- **wpa_supplicant + dhcpcd：** 保留原有 supplicant 网络条目，临时通过 `ip link` 修改 MAC，重新关联并触发 DHCP 更新；恢复时写回原 MAC、选择原网络 ID、重新关联并更新 DHCP。不会改写 `wpa_supplicant.conf`。
+
+## 开发与测试
+
+```bash
+bash tests/smoke.sh
+bash build.sh
+```
+
+离线单元测试不能替代真实树莓派硬件和网络验证。请阅读 `TEST_REPORT.md` 和 `SECURITY.md`。上传 GitHub 前自行选择许可证，并检查是否包含真实 MAC、SSID、IP、账号或状态文件。

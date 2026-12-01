@@ -1,13 +1,11 @@
-# GitHub 发布前检查
+# GitHub Release Checklist
 
-- [ ] 阅读 `TUTORIAL.md`，确认标题、设备名称和示例网络均为通用表达。
-- [ ] 实机使用前，在自己的树莓派确认 `bash quick-start.sh --check` 输出符合实际设备环境；未执行时保持“待实机验证”的发布标记。
-- [ ] 核对所有截图、日志和示例 YAML 是否已脱敏。
-- [ ] 确认未提交真实的 MAC、账号、密码、Cookie、Token 或私有配置。
-- [ ] 明确发布许可状态：当前未指定许可证，不宣称开源授权；如仓库所有者之后选择许可证，再添加 `LICENSE` 并核对第三方材料许可。
-- [ ] 在 GitHub 上创建仓库后，将本项目的**目录内容**上传到仓库根目录，保留 `README.md`、`TUTORIAL.md`、`scripts/` 等结构。
-- [ ] 将 README 中的状态按实际实测结果更新，明确“已验证”和“待验证”。
-- [ ] 运行 `bash tests/smoke.sh`，确认脚本基础检查通过。
-- [ ] 首次公开版本建议标记为 `experimental`，避免承诺认证继承、自动续期或长期联网。
-
-建议先发布可复现的实验协议，取得真实设备的脱敏证据后再发布稳定版本。
+- [ ] Choose and add a license (MIT / Apache-2.0 / another license).
+- [ ] Review package maintainer, repository URL and contact details.
+- [ ] Verify no real MAC, SSID, IP, BSSID, account or Portal URL is committed.
+- [ ] Run `bash tests/smoke.sh` and `bash build.sh`.
+- [ ] Test GUI scan on Raspberry Pi OS Bullseye.
+- [ ] Test MAC change and restoration on the exact Wi-Fi chipset/driver.
+- [ ] Test Portal monitoring and timeout behavior on an authorized network.
+- [ ] Test recovery after forced process termination and reboot.
+- [ ] Publish the test report with untested items clearly identified.
